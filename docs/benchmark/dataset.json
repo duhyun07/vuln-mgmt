@@ -1,0 +1,17 @@
+{
+  "generator": "sql/prepare_benchmark.py",
+  "synthetic": true,
+  "fake_cves_only": true,
+  "servers_added": 20000,
+  "sv_added": 40000,
+  "seed": 20261129,
+  "base_date": "2026-11-29",
+  "distribution_weights": {
+    "patched": 80,
+    "open": 11,
+    "in_progress": 5,
+    "risk_accepted": 4
+  },
+  "due_date": "10% NULL; otherwise uniform integer days [-60,60]",
+  "note": "④ data/generate_synthetic.py가 없어 만든 SQL 담당 전용 실험 데이터. 실제 수집 데이터 아님."
+}

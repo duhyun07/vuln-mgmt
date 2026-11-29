@@ -1,0 +1,123 @@
+{
+  "version": 1,
+  "queries": [
+    {
+      "id": "q1_system_vulnerabilities",
+      "title": "Q1. 특정 서버의 취약점",
+      "description": "서버×CVE 조치 건 기준. CVSS NULL은 마지막, 담당자 NULL은 (미배정)으로 표시.",
+      "sql": "SELECT s.hostname, sw.name AS software, sv.cve_id, v.cvss_score, sv.status, COALESCE(st.name, '(미배정)') AS assignee, sv.due_date FROM system_vulnerabilities sv JOIN systems s ON s.system_id = sv.system_id JOIN software sw ON sw.software_id = sv.software_id JOIN vulnerabilities v ON v.cve_id = sv.cve_id LEFT JOIN staff st ON st.staff_id = sv.assignee_id WHERE s.hostname = %(hostname)s ORDER BY v.cvss_score IS NULL, v.cvss_score DESC, sv.cve_id",
+      "params": [
+        {
+          "name": "hostname",
+          "label": "호스트명",
+          "type": "str",
+          "default": "web-prod-01"
+        }
+      ]
+    },
+    {
+      "id": "q2_high_risk_open",
+      "title": "Q2. CVSS 기준 이상 미해결 조치 건",
+      "description": "open/in_progress만 포함. CVSS NULL은 점수 비교에서 제외하고 담당자 NULL은 (미배정)으로 표시.",
+      "sql": "SELECT v.cve_id, v.cvss_score, s.hostname, sv.status, COALESCE(st.name, '(미배정)') AS assignee FROM system_vulnerabilities sv JOIN vulnerabilities v ON v.cve_id = sv.cve_id JOIN systems s ON s.system_id = sv.system_id LEFT JOIN staff st ON st.staff_id = sv.assignee_id WHERE sv.status IN ('open', 'in_progress') AND v.cvss_score >= %(min_cvss)s ORDER BY v.cvss_score DESC, s.hostname, v.cve_id",
+      "params": [
+        {
+          "name": "min_cvss",
+          "label": "최소 CVSS",
+          "type": "float",
+          "default": 7.0
+        }
+      ]
+    },
+    {
+      "id": "q3_servers_with_open",
+      "title": "Q3-가. 미해결이 있는 서버 수",
+      "description": "서버 수이므로 COUNT(DISTINCT system_id). 미해결이 없으면 0.",
+      "sql": "SELECT COUNT(DISTINCT system_id) AS servers_with_open FROM system_vulnerabilities WHERE status IN ('open', 'in_progress')",
+      "params": []
+    },
+    {
+      "id": "q3_above_average_open",
+      "title": "Q3-나. 모든 서버 평균보다 미해결이 많은 서버",
+      "description": "채점 #7 기준: 평균에 0건 서버도 포함. 시스템이 없으면 결과 0행. COUNT(*)로 세지 않음.",
+      "sql": "SELECT s.hostname, COUNT(sv.sv_id) AS unresolved_count FROM systems s LEFT JOIN system_vulnerabilities sv ON sv.system_id = s.system_id AND sv.status IN ('open', 'in_progress') GROUP BY s.system_id, s.hostname HAVING COUNT(sv.sv_id) > ( SELECT AVG(t.cnt) FROM ( SELECT s2.system_id, COUNT(sv2.sv_id) AS cnt FROM systems s2 LEFT JOIN system_vulnerabilities sv2 ON sv2.system_id = s2.system_id AND sv2.status IN ('open', 'in_progress') GROUP BY s2.system_id ) t ) ORDER BY unresolved_count DESC, s.hostname",
+      "params": []
+    },
+    {
+      "id": "q4_software_distribution",
+      "title": "Q4. Apache / OpenSSH 위험도 분포",
+      "description": "릴리스별 서로 다른 CVE 수. 평균은 NULL 점수 제외. CVE가 없는 소프트웨어는 0건, 평균 NULL이며 미산정 CVE도 0건.",
+      "sql": "SELECT sw.name AS software, COUNT(DISTINCT cps.cve_id) AS cve_count, ROUND(AVG(v.cvss_score), 2) AS avg_cvss, SUM(CASE WHEN v.cvss_score >= 9.0 THEN 1 ELSE 0 END) AS critical_cnt, SUM(CASE WHEN v.cvss_score >= 7.0 AND v.cvss_score < 9.0 THEN 1 ELSE 0 END) AS high_cnt, SUM(CASE WHEN v.cvss_score >= 4.0 AND v.cvss_score < 7.0 THEN 1 ELSE 0 END) AS medium_cnt, SUM(CASE WHEN v.cvss_score < 4.0 THEN 1 ELSE 0 END) AS low_cnt, SUM(CASE WHEN cps.cve_id IS NOT NULL AND v.cvss_score IS NULL THEN 1 ELSE 0 END) AS no_score_cnt FROM software sw LEFT JOIN cve_package_status cps ON cps.software_id = sw.software_id AND cps.ubuntu_release = %(ubuntu_release)s LEFT JOIN vulnerabilities v ON v.cve_id = cps.cve_id WHERE sw.source_package IN ('apache2', 'openssh') GROUP BY sw.software_id, sw.name ORDER BY sw.name",
+      "params": [
+        {
+          "name": "ubuntu_release",
+          "label": "Ubuntu 릴리스",
+          "type": "str",
+          "default": "24.04"
+        }
+      ]
+    },
+    {
+      "id": "q5_overdue_open",
+      "title": "Q5. 기한을 넘긴 미해결 조치 건과 담당자",
+      "description": "기한 NULL 제외. open/in_progress만 미해결. 최소 초과 일수는 1 이상의 정수. 담당자 NULL은 (미배정).",
+      "sql": "SELECT s.hostname, sv.cve_id, v.cvss_score, sv.status, sv.due_date, DATEDIFF(CURDATE(), sv.due_date) AS days_overdue, COALESCE(st.name, '(미배정)') AS assignee FROM system_vulnerabilities sv JOIN systems s ON s.system_id = sv.system_id JOIN vulnerabilities v ON v.cve_id = sv.cve_id LEFT JOIN staff st ON st.staff_id = sv.assignee_id WHERE sv.status IN ('open', 'in_progress') AND sv.due_date < CURDATE() AND sv.due_date <= CURDATE() - INTERVAL %(min_days_overdue)s DAY ORDER BY days_overdue DESC, v.cvss_score DESC, s.hostname, sv.cve_id",
+      "params": [
+        {
+          "name": "min_days_overdue",
+          "label": "최소 초과 일수",
+          "type": "int",
+          "default": 1
+        }
+      ]
+    },
+    {
+      "id": "q6_system_patch_rate",
+      "title": "Q6. 서버별 패치 완료율",
+      "description": "risk_accepted 포함 전체 조치 건을 분모로 사용. 0건 서버는 total/patched=0, 완료율 NULL.",
+      "sql": "SELECT s.hostname, COUNT(sv.sv_id) AS total_count, SUM(CASE WHEN sv.status = 'patched' THEN 1 ELSE 0 END) AS patched_count, ROUND(100 * SUM(CASE WHEN sv.status = 'patched' THEN 1 ELSE 0 END) / NULLIF(COUNT(sv.sv_id), 0), 1) AS patch_rate_pct FROM systems s LEFT JOIN system_vulnerabilities sv ON sv.system_id = s.system_id GROUP BY s.system_id, s.hostname ORDER BY s.hostname",
+      "params": []
+    },
+    {
+      "id": "q7_daily_patched",
+      "title": "Q7. 기간별 패치 완료 건수",
+      "description": "patched 상태만 집계. [시작일 00:00, 종료일 00:00) 범위. NULL 완료 시각 제외. 완료 없는 날은 행 없음.",
+      "sql": "SELECT DATE(patched_at) AS day, COUNT(*) AS patched_cnt FROM system_vulnerabilities WHERE status = 'patched' AND patched_at >= %(from_date)s AND patched_at < %(to_date)s GROUP BY DATE(patched_at) ORDER BY day",
+      "params": [
+        {
+          "name": "from_date",
+          "label": "시작일(포함)",
+          "type": "date",
+          "default": "2026-10-30"
+        },
+        {
+          "name": "to_date",
+          "label": "종료일(미포함)",
+          "type": "date",
+          "default": "2026-11-30"
+        }
+      ]
+    },
+    {
+      "id": "q5_overdue_submission",
+      "title": "채점 #5. 기준일 이전 미해결 (3개 컬럼)",
+      "description": "Q5 상세 화면과 출력 규격이 다름. 기준일 파라미터 사용. NULL 기한 제외. 같은 기한은 hostname 순.",
+      "sql": "SELECT s.hostname, sv.cve_id, sv.due_date FROM system_vulnerabilities sv JOIN systems s ON s.system_id = sv.system_id WHERE sv.status IN ('open', 'in_progress') AND sv.due_date < %(base_date)s ORDER BY sv.due_date, s.hostname, sv.cve_id",
+      "params": [
+        {
+          "name": "base_date",
+          "label": "기준일",
+          "type": "date",
+          "default": "2026-11-29"
+        }
+      ]
+    },
+    {
+      "id": "q6_unresolved_units",
+      "title": "채점 #6-2. 미해결 집계 단위 비교",
+      "description": "조치 건 / CVE 종류 / 영향 서버는 다른 집계 단위. 미해결이 없으면 모두 0.",
+      "sql": "SELECT COUNT(*) AS sv_count, COUNT(DISTINCT cve_id) AS cve_count, COUNT(DISTINCT system_id) AS server_count FROM system_vulnerabilities WHERE status IN ('open', 'in_progress')",
+      "params": []
+    }
+  ]
+}
