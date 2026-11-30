@@ -1,0 +1,5 @@
+requests==2.34.2
+pymysql==1.2.4
+cryptography==50.0.2
+python-dotenv==1.2.4
+python-debian==1.1.1
