@@ -1,0 +1,265 @@
+{
+  "static": "catalog 10개 및 제출 파일 4개 SQL 일치 통과",
+  "official_judge": "미실행: 현재 저장소에 judge/ 없음",
+  "seed": {
+    "q1_system_vulnerabilities": {
+      "columns": [
+        "hostname",
+        "software",
+        "cve_id",
+        "cvss_score",
+        "status",
+        "assignee",
+        "due_date"
+      ],
+      "rows": [
+        [
+          "web-prod-01",
+          "Apache HTTP Server",
+          "CVE-0000-0001",
+          "9.8",
+          "open",
+          "김보안",
+          "2026-11-19"
+        ],
+        [
+          "web-prod-01",
+          "OpenSSH",
+          "CVE-0000-0002",
+          "7.5",
+          "in_progress",
+          "이서버",
+          "2026-11-26"
+        ],
+        [
+          "web-prod-01",
+          "Apache HTTP Server",
+          "CVE-0000-0003",
+          "5.3",
+          "open",
+          "(미배정)",
+          "2026-12-13"
+        ],
+        [
+          "web-prod-01",
+          "OpenSSH",
+          "CVE-0000-0004",
+          null,
+          "open",
+          "(미배정)",
+          null
+        ]
+      ]
+    },
+    "q2_high_risk_open": {
+      "columns": [
+        "cve_id",
+        "cvss_score",
+        "hostname",
+        "status",
+        "assignee"
+      ],
+      "rows": [
+        [
+          "CVE-0000-0001",
+          "9.8",
+          "web-prod-01",
+          "open",
+          "김보안"
+        ],
+        [
+          "CVE-0000-0002",
+          "7.5",
+          "web-prod-01",
+          "in_progress",
+          "이서버"
+        ]
+      ]
+    },
+    "q3_servers_with_open": {
+      "columns": [
+        "servers_with_open"
+      ],
+      "rows": [
+        [
+          2
+        ]
+      ]
+    },
+    "q3_above_average_open": {
+      "columns": [
+        "hostname",
+        "unresolved_count"
+      ],
+      "rows": [
+        [
+          "web-prod-01",
+          4
+        ]
+      ]
+    },
+    "q4_software_distribution": {
+      "columns": [
+        "software",
+        "cve_count",
+        "avg_cvss",
+        "critical_cnt",
+        "high_cnt",
+        "medium_cnt",
+        "low_cnt",
+        "no_score_cnt"
+      ],
+      "rows": [
+        [
+          "Apache HTTP Server",
+          3,
+          "6.47",
+          "1",
+          "0",
+          "2",
+          "0",
+          "0"
+        ],
+        [
+          "OpenSSH",
+          2,
+          "7.50",
+          "0",
+          "1",
+          "0",
+          "0",
+          "1"
+        ]
+      ]
+    },
+    "q5_overdue_open": {
+      "columns": [
+        "hostname",
+        "cve_id",
+        "cvss_score",
+        "status",
+        "due_date",
+        "days_overdue",
+        "assignee"
+      ],
+      "rows": [
+        [
+          "web-prod-01",
+          "CVE-0000-0001",
+          "9.8",
+          "open",
+          "2026-11-19",
+          10,
+          "김보안"
+        ],
+        [
+          "web-prod-01",
+          "CVE-0000-0002",
+          "7.5",
+          "in_progress",
+          "2026-11-26",
+          3,
+          "이서버"
+        ]
+      ]
+    },
+    "q6_system_patch_rate": {
+      "columns": [
+        "hostname",
+        "total_count",
+        "patched_count",
+        "patch_rate_pct"
+      ],
+      "rows": [
+        [
+          "dev-01",
+          2,
+          "2",
+          "100.0"
+        ],
+        [
+          "web-prod-01",
+          4,
+          "0",
+          "0.0"
+        ],
+        [
+          "web-prod-02",
+          3,
+          "1",
+          "33.3"
+        ]
+      ]
+    },
+    "q7_daily_patched": {
+      "columns": [
+        "day",
+        "patched_cnt"
+      ],
+      "rows": [
+        [
+          "2026-11-23",
+          1
+        ],
+        [
+          "2026-11-27",
+          1
+        ],
+        [
+          "2026-11-28",
+          1
+        ]
+      ]
+    },
+    "q5_overdue_submission": {
+      "columns": [
+        "hostname",
+        "cve_id",
+        "due_date"
+      ],
+      "rows": [
+        [
+          "web-prod-01",
+          "CVE-0000-0001",
+          "2026-11-19"
+        ],
+        [
+          "web-prod-01",
+          "CVE-0000-0002",
+          "2026-11-26"
+        ]
+      ]
+    },
+    "q6_unresolved_units": {
+      "columns": [
+        "sv_count",
+        "cve_count",
+        "server_count"
+      ],
+      "rows": [
+        [
+          5,
+          5,
+          2
+        ]
+      ]
+    }
+  },
+  "checks": [
+    "seed 10개 쿼리 예상값 및 DB 뷰 2개 교차 검증 PASS",
+    "Q4 릴리스 연결 0건: CVE/위험도/미산정 모두 0, 평균 NULL PASS",
+    "0건 서버 0/0/NULL 및 risk_accepted 분모 포함 PASS",
+    "Q3/#7 0건 서버 포함 평균과 Python 정수 비교 기준 일치 PASS",
+    "Q5 오늘 기한/NULL 기한/완료/위험수용 제외, 과거 미해결만 포함 PASS",
+    "Q7 시작일 자정 포함 / 종료일 자정 제외 PASS",
+    "NOT IN / NOT EXISTS / NULL 제외 NOT IN: 0 / 1 / 1 PASS",
+    "실험 후 ROLLBACK: seed 9건/이력 건수 유지, 실험 서버 없음 PASS"
+  ],
+  "mysql_version": "8.0.46",
+  "base_date": "2026-11-29",
+  "not_in_comparison": {
+    "NOT IN": 0,
+    "NOT EXISTS": 1,
+    "NOT IN (NULL 제외)": 1
+  }
+}

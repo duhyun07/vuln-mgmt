@@ -1,0 +1,16 @@
+{
+  "analysis_select_count": 10,
+  "result_row_counts": [
+    4,
+    6301,
+    1,
+    5769,
+    2,
+    2806,
+    20003,
+    31,
+    2806,
+    1
+  ],
+  "experimental_indexes_removed": true
+}
