@@ -58,3 +58,47 @@ NVD는 CVE의 설명·점수·공개일을, Ubuntu는 릴리스별 패키지 상
 | USN | 15건 모두 연결됨 |
 | Ubuntu JSON 전체 status 값 | released 118, ignored 49, not-affected 38, needs-triage 7, needed 4 |
 | 스키마 ENUM에 없는 값 | `needs-triage` (우리가 관리하지 않는 패키지·릴리스에만 있음) |
+## 가상 데이터 (`data/generate_synthetic.py`)
+
+실제 데이터(`software`, `vulnerabilities`, `cve_package_status`)는 건드리지 않고, 가상 데이터 테이블 5개(`staff`, `systems`, `installed_software`, `system_vulnerabilities`, `patch_history`)만 비우고 다시 만든다.
+
+### 생성 규칙
+
+1. **seed 고정** (`SEED = 42`, `AUTO_INCREMENT = 1`로 초기화): 누가 몇 번을 돌려도 같은 ID, 같은 데이터가 나온다. ②의 검증표와 ③의 화면 숫자가 팀원마다 같다.
+2. **설치 버전은 지어내지 않는다**: `cve_package_status`(24.04)의 실제 `fixed_version` 중에서 고른다. 가장 오래된 버전은 영향받는 CVE가 많고, 가장 최신 버전은 released CVE의 영향을 받지 않는다.
+3. **영향 판정은 Python에서**: `needed`면 영향 있음, `released`면 `Version(설치) < Version(수정)`일 때 영향 있음 (`python-debian`, 문자열 비교 금지). 영향받는 (서버, CVE)만 조치 건이 된다.
+4. **모든 서버는 24.04**: 코드명이 아니라 번호로 넣는다.
+5. **상태는 단계별로 UPDATE**: 처음엔 모두 `open`으로 등록(`updated_by = NULL`, 자동 탐지)하고, `in_progress → patched`처럼 한 단계씩 UPDATE한다. ①의 트리거가 단계마다 `patch_history`를 남긴다. UPDATE마다 `updated_by`를 같이 넣고, `patched`로 바꿀 때는 `patched_at`도 같이 넣는다.
+6. **시나리오를 의도적으로 넣는다**: 기한을 넘긴 미해결 건, 완료율 0%·100% 서버, 같은 CVE가 여러 서버에 있는 경우, 담당자 없는 건(4건 중 1건), 상태가 여러 번 바뀐 건.
+
+### 시연용 서버 (`--mode demo`)
+
+| system_id | hostname | environment | apache2 | openssh | 시나리오 |
+|---|---|---|---|---|---|
+| 1 | web-prod-01 | prod | 2.4.58-1ubuntu8.1 (가장 오래된) | 1:9.6p1-3ubuntu13.3 (가장 오래된) | 상태 섞임 |
+| 2 | web-prod-02 | prod | 2.4.58-1ubuntu8.1 (가장 오래된) | 1:9.6p1-3ubuntu13.15 (최신) | 상태 섞임 |
+| 3 | web-stg-01 | staging | 2.4.58-1ubuntu8.10 (최신) | 1:9.6p1-3ubuntu13.3 (가장 오래된) | 상태 섞임 |
+| 4 | db-prod-01 | prod | - | 1:9.6p1-3ubuntu13.3 (가장 오래된) | 모두 `open` (완료율 0%) |
+| 5 | dev-01 | dev | - | 1:9.6p1-3ubuntu13.3 (가장 오래된) | 모두 `patched` (완료율 100%) |
+| 6 | dev-02 | dev | 2.4.58-1ubuntu8.10 (최신) | 1:9.6p1-3ubuntu13.15 (최신) | 최신 버전이라 조치 건 없음 |
+
+담당자 4명: 김보안(보안팀), 이서버(인프라팀), 박운영(운영팀), 최개발(개발팀). 이메일은 `example.com`.
+
+### 시연 시나리오 결과 (③에게 전달, 실제 CVE 15건 기준)
+
+`python data/load_db.py` → `python data/generate_synthetic.py --mode demo` 결과. seed가 고정되어 있어 누가 돌려도 같다. (기한은 실행한 날 기준 상대값이라 날짜는 바뀌지만 건수는 같다.)
+
+| hostname | 조치 건 | patched | 미해결 | risk_accepted | 완료율 |
+|---|---|---|---|---|---|
+| web-prod-01 | 13 | 4 | 7 | 2 | 30.8% |
+| web-prod-02 | 7 | 3 | 3 | 1 | 42.9% |
+| web-stg-01 | 6 | 2 | 3 | 1 | 33.3% |
+| db-prod-01 | 6 | 0 | 6 | 0 | **0.0%** |
+| dev-01 | 6 | 6 | 0 | 0 | **100.0%** |
+| dev-02 | 0 | 0 | 0 | 0 | NULL (최신 버전이라 영향 없음) |
+
+- 전체 조치 건 38건, 이력(`patch_history`) 77행
+- 기한을 넘긴 미해결 건 (`v_open_risks.is_overdue = 1`): 14건
+- 담당자 없는 건: 9건, 이력이 3건 이상인 조치 건: 15건
+- 여러 서버에 걸친 CVE: 13개
+- 문제 #2 채점 조건 7개 모두 통과 (서버 6대, 이름, 환경별 대수, 24.04, apache2 4 / openssh 6, 지어낸 버전 0, 담당자 4명)
