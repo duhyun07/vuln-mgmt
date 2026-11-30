@@ -1,1 +1,16 @@
 cve_id,software,source_url,memo
+CVE-2024-6387,openssh,https://ubuntu.com/security/CVE-2024-6387,regreSSHion sshd 원격 코드 실행 - CVSS 높음(8.1) - Ubuntu priority high
+CVE-2026-3497,openssh,https://ubuntu.com/security/CVE-2026-3497,배포판 GSSAPI 패치 취약점 - CVSS 7.5(NVD) / 8.2(Ubuntu) 출처별 점수 다름 - 2026년 공개된 최신 건
+CVE-2025-26465,openssh,https://ubuntu.com/security/CVE-2025-26465,VerifyHostKeyDNS 사용 시 중간자 공격 - CVSS 중간(6.8)
+CVE-2025-26466,openssh,https://ubuntu.com/security/CVE-2025-26466,ping 패킷 메모리 고갈 DoS - CVSS 중간(5.9)
+CVE-2025-32728,openssh,https://ubuntu.com/security/CVE-2025-32728,DisableForwarding 미적용 - CVSS 낮음(NVD 3.8 / Ubuntu 4.3 출처별 점수 다름)
+CVE-2025-61984,openssh,https://ubuntu.com/security/CVE-2025-61984,인증서 등에서 온 사용자명의 제어문자 허용 - CVSS 낮음(3.6) - NVD 자체 점수 없음(Secondary)
+CVE-2025-61985,openssh,https://ubuntu.com/security/CVE-2025-61985,ssh:// URI의 널 문자 허용 - CVSS 낮음(3.6) - NVD 자체 점수 없음(Secondary)
+CVE-2024-38476,apache2,https://ubuntu.com/security/CVE-2024-38476,core 정보 노출·SSRF - CVSS 최고(9.8)
+CVE-2024-27316,apache2,https://ubuntu.com/security/CVE-2024-27316,HTTP/2 헤더 버퍼링 메모리 고갈 - CVSS 7.5 - 가장 오래된 수정 버전
+CVE-2024-42516,apache2,https://ubuntu.com/security/CVE-2024-42516,HTTP 응답 분할 - CVSS 7.5 - NVD 자체 점수 없음(Secondary)
+CVE-2024-43204,apache2,https://ubuntu.com/security/CVE-2024-43204,mod_proxy SSRF - CVSS 7.5 - NVD 자체 점수 없음(Secondary)
+CVE-2025-49812,apache2,https://ubuntu.com/security/CVE-2025-49812,mod_ssl TLS 업그레이드 세션 하이재킹 - CVSS 7.4 - NVD 자체 점수 없음(Secondary)
+CVE-2025-53020,apache2,https://ubuntu.com/security/CVE-2025-53020,메모리 해제 지연 DoS - CVSS 7.5 - NVD 자체 점수 없음(Secondary)
+CVE-2024-40725,apache2,https://ubuntu.com/security/CVE-2024-40725,CVE-2024-39884 부분 수정으로 인한 소스 코드 노출 - CVSS 중간(5.3)
+CVE-2025-55753,apache2,https://ubuntu.com/security/CVE-2025-55753,ACME 인증서 갱신 실패 시 정수 오버플로 - CVSS 7.5 - Ubuntu priority low - 가장 최신 수정 버전
