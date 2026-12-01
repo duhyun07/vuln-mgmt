@@ -14,6 +14,7 @@ db/schema.sql             테이블 8개, 제약조건, 트리거 2개, 뷰 2개
 db/seed.sql               개발용 가짜 데이터 (실제 CVE 아님)
 tests/integrity_tests.sql 무결성 테스트 케이스
 tests/run_tests.sh        테스트 실행기 (PASS/FAIL 출력)
+docs/usage.md             사용 가이드 (설치·데이터 적재·앱·테스트 전체)
 docs/erd.md               ERD (Mermaid)
 docs/db_dictionary.md     데이터 사전 — 팀 공통 연동 규격
 docs/design_decisions.md  설계 결정과 검토할 사항, 추천 인덱스
@@ -21,6 +22,8 @@ sql/  data/  app/         분석 SQL / 수집 데이터 / Streamlit 앱 (각 담
 ```
 
 ## 실행 방법
+
+전체 사용 방법(데이터 적재, 앱 화면, 검증, 문제 해결)은 [docs/usage.md](docs/usage.md)를 본다.
 
 필요한 것: Docker, Docker Compose v2
 
