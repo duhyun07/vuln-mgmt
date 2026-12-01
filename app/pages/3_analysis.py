@@ -23,10 +23,12 @@ for p in chosen["params"]:
 result = run_query(chosen["id"], values)
 st.dataframe(result, hide_index=True, width="stretch")
 
-# 숫자 컬럼이 있으면 첫 번째 컬럼 기준 막대 차트
+# 이름(문자·날짜) 컬럼과 숫자 컬럼이 둘 다 있을 때만 막대 차트
+# (숫자 컬럼만 있는 집계 결과는 x축으로 쓸 컬럼이 없어서 차트를 그리지 않는다)
 numeric = result.select_dtypes("number").columns.tolist()
-if len(result) and numeric:
-    st.bar_chart(result.set_index(result.columns[0])[numeric[0]])
+labels = [c for c in result.columns if c not in numeric]
+if len(result) and numeric and labels:
+    st.bar_chart(result.set_index(labels[0])[numeric[0]])
 
 with st.expander("실행한 SQL 보기"):
     st.code(chosen["sql"], language="sql")
